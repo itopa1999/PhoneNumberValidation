@@ -44,24 +44,62 @@ class WordMailMergeEmailSender:
 
         # ---------- Default subject ----------
         self.default_subject = (
-            "CALL FOR NOMINATIONS ON PROJECT MANAGEMENT PROGRAMME AND IBS BROCHURE"
+            "Call for Nominations. Executive Certificate Training Programmes, "
+            "4–15 January 2027"
         )
 
         # ---------- Default body ----------
-        # {{ document }}  → Programme outline
-        # {{ document 2 }} → Brochure
         self.default_body = (
-            "Dear Sir/Ma,\n\n"
-            "Compliments of the day. I am sharing with you the call for nominations for our upcoming "
-            "Project Management training programme for your kind consideration.\n\n"
-            "We look forward to receiving nominations of officers from your organization to participate "
-            "in the training programme. Please find the programme outline and brochure below:\n\n"
-            "📄 Programme Outline: {{ document }}\n\n"
-            "📄 Brochure: {{ document 2 }}\n\n"
-            "Feel free to reach out with any enquiries.\n\n"
-            "Kind regards,\n\n"
-            "Olatipe Fasuyi\n\n"
-            "Coordinator, School of Development Management"
+            "Dear Valued Client,\n\n"
+            "On behalf of the management and staff of Ibadan Business School, I warmly wish you "
+            "and your team a joyful Christmas and a happy, prosperous New Year.\n\n"
+            "Thank you for your continued support and goodwill throughout 2026. We look forward to "
+            "another year of working with you to build stronger institutions and more capable teams.\n\n"
+            "As we begin the new year, the School of Development Management at Ibadan Business "
+            "School (IBS) is inviting nominations for its Executive Certificate Training Programmes, "
+            "running from Monday, 4th to Friday, 15th January 2027.\n\n"
+            "These programmes are built to strengthen the technical, managerial and leadership "
+            "capacity of officers responsible for public administration, development programme "
+            "implementation, financial oversight and institutional performance.\n\n"
+            "<strong>SEVEN PROGRAMME AREAS, THREE LEVELS EACH</strong>\n"
+            "Each programme is offered at Basic, Intermediate and Advanced levels, so you can "
+            "nominate officers according to their experience and responsibilities:\n"
+            "1. Project Management\n"
+            "2. Financial Management\n"
+            "3. Procurement Management\n"
+            "4. Monitoring and Evaluation Management\n"
+            "5. Governance and Leadership Management\n"
+            "6. Social Protection Programme Management\n"
+            "7. Performance Based Financing\n\n"
+            "The programmes run separately but simultaneously.\n\n"
+            "<strong>WHO SHOULD ATTEND</strong>\n"
+            "Project Coordinators and Managers, Procurement Officers, Finance Officers, "
+            "Accountants, Auditors, M&E Specialists, Planning and Research Officers, Social "
+            "Protection Officers, MIS Officers, Communications Officers, Administrative Officers "
+            "and others.\n\n"
+            "<strong>PROGRAMME DETAILS</strong>\n"
+            "<strong>Dates:</strong> Monday, 4th to Friday, 15th January 2027.\n"
+            "<strong>Venue:</strong> Ibadan Business School Campus, "
+            "60/62/64A/64B/66/70 Francis Okediji Street, Old Bodija Estate, Ibadan, Oyo State\n"
+            "<strong>Fee:</strong> ₦750,000 per participant, per certificate level\n"
+            "<strong>Fee covers:</strong> Tuition, course materials, writing materials, IBS "
+            "certificate, course bag, tea breaks, lunch and group photograph.\n\n"
+            "We also offer one-week non-modular programmes at ₦500,000 per participant, customized "
+            "programmes and International Study Tour. Details are available on the attached "
+            "document and available on request.\n\n"
+            "<strong>HOW TO NOMINATE</strong>\n"
+            "Please reply to this email with each participant's:\n"
+            "• Name\n"
+            "• Designation\n"
+            "• Organisation\n"
+            "• Preferred programme\n"
+            "• Certificate level\n\n"
+            "Once again, we wish you a restful festive season and a fulfilling year ahead. We look "
+            "forward to welcoming your representatives to Ibadan Business School.\n\n"
+            "Warm regards,\n\n"
+            "Mr. Olatipe Fasuyi\n"
+            "Coordinator, School of Development Management\n"
+            "Ibadan Business School"
         )
 
         # ---------- State ----------
@@ -73,7 +111,7 @@ class WordMailMergeEmailSender:
         self.email_column = ""
         self.cc_column = ""
         self.recipients = []
-        self.attached_pdf_path = ""
+        self.extra_attachments = []   # ← NEW: list of file paths sent with every email
         self.link_columns = set()
         self.pdf_engine = None
         self.soffice_path = None
@@ -153,8 +191,9 @@ class WordMailMergeEmailSender:
             main,
             text=(
                 "Upload a Word template + data file. Placeholders get replaced, each doc is converted "
-                "to PDF, and emails are sent with the PDF attached. Link columns (document, brochure, "
-                "video, etc.) are auto-linked in the email body."
+                "to PDF, and emails are sent with the PDF attached. Empty placeholders cause their "
+                "entire line to be removed from that recipient's PDF. You can also add multiple "
+                "additional attachments that get sent with every email."
             ),
             font=("Segoe UI", 10),
             foreground="#5a6b7c",
@@ -284,22 +323,51 @@ class WordMailMergeEmailSender:
         self.msg_text.insert("1.0", self.default_body)
 
         # ============================================================
-        # FALLBACK PDF
+        # ADDITIONAL ATTACHMENTS (multiple files, sent with every email)
         # ============================================================
-        pdf_frame = ttk.LabelFrame(main, text="📎 Fallback PDF (used only when conversion fails for a row)", padding=8)
-        pdf_frame.pack(fill="x", pady=5)
-
-        pdf_row = ttk.Frame(pdf_frame)
-        pdf_row.pack(fill="x")
-
-        ttk.Label(pdf_row, text="PDF File:").pack(side="left", padx=5)
-        self.pdf_label = ttk.Label(
-            pdf_row, text="No PDF attached", relief="sunken",
-            background="white", padding=4
+        att_frame = ttk.LabelFrame(
+            main,
+            text="📎 Additional Attachments (multiple files — sent with EVERY email)",
+            padding=8,
         )
-        self.pdf_label.pack(side="left", fill="x", expand=True, padx=5)
-        ttk.Button(pdf_row, text="📎 Attach PDF", command=self.attach_pdf).pack(side="left", padx=5)
-        ttk.Button(pdf_row, text="✖ Clear", command=self.clear_pdf).pack(side="left", padx=5)
+        att_frame.pack(fill="x", pady=5)
+
+        att_btn_row = ttk.Frame(att_frame)
+        att_btn_row.pack(fill="x", pady=2)
+
+        ttk.Button(
+            att_btn_row, text="➕ Add Files...",
+            command=self.add_attachments
+        ).pack(side="left", padx=4)
+        ttk.Button(
+            att_btn_row, text="✖ Remove Selected",
+            command=self.remove_selected_attachments
+        ).pack(side="left", padx=4)
+        ttk.Button(
+            att_btn_row, text="🗑 Clear All",
+            command=self.clear_attachments
+        ).pack(side="left", padx=4)
+
+        self.att_count_label = ttk.Label(
+            att_btn_row, text="0 files", foreground="#5a6b7c",
+            font=("Segoe UI", 9, "italic")
+        )
+        self.att_count_label.pack(side="left", padx=10)
+
+        list_wrap = ttk.Frame(att_frame)
+        list_wrap.pack(fill="x", expand=True, pady=(4, 0))
+
+        self.attachments_listbox = tk.Listbox(
+            list_wrap, font=("Segoe UI", 9), height=4,
+            selectmode=tk.EXTENDED,
+        )
+        self.attachments_listbox.pack(side="left", fill="x", expand=True)
+
+        att_scroll = ttk.Scrollbar(
+            list_wrap, orient="vertical", command=self.attachments_listbox.yview
+        )
+        att_scroll.pack(side="right", fill="y")
+        self.attachments_listbox.config(yscrollcommand=att_scroll.set)
 
         # ============================================================
         # ACTION BUTTONS
@@ -407,6 +475,68 @@ class WordMailMergeEmailSender:
         style.configure("Primary.TButton", background="#2a7de1", foreground="white")
         style.map("Primary.TButton", background=[("active", "#1a5fb4")])
 
+    # ================= EXTRA ATTACHMENTS =================
+    def add_attachments(self):
+        paths = filedialog.askopenfilenames(
+            title="Select one or more files to attach to every email",
+            filetypes=[
+                ("All files", "*.*"),
+                ("PDF files", "*.pdf"),
+                ("Word files", "*.docx *.doc"),
+                ("Excel files", "*.xlsx *.xls"),
+                ("PowerPoint files", "*.pptx *.ppt"),
+                ("Images", "*.png *.jpg *.jpeg *.gif *.bmp"),
+                ("ZIP archives", "*.zip"),
+                ("Text files", "*.txt"),
+            ],
+        )
+        if not paths:
+            return
+        added = 0
+        for p in paths:
+            if p not in self.extra_attachments:
+                self.extra_attachments.append(p)
+                added += 1
+        self._refresh_attachments_list()
+        if added:
+            self.status.config(
+                text=f"📎 Added {added} attachment(s). Total: {len(self.extra_attachments)}"
+            )
+
+    def remove_selected_attachments(self):
+        sel = self.attachments_listbox.curselection()
+        if not sel:
+            messagebox.showinfo("Info", "Select one or more files to remove.")
+            return
+        for idx in sorted(sel, reverse=True):
+            del self.extra_attachments[idx]
+        self._refresh_attachments_list()
+        self.status.config(
+            text=f"📎 Removed {len(sel)} attachment(s). Total: {len(self.extra_attachments)}"
+        )
+
+    def clear_attachments(self):
+        if not self.extra_attachments:
+            return
+        if not messagebox.askyesno("Confirm", "Remove all additional attachments?"):
+            return
+        self.extra_attachments = []
+        self._refresh_attachments_list()
+        self.status.config(text="All additional attachments cleared.")
+
+    def _refresh_attachments_list(self):
+        self.attachments_listbox.delete(0, tk.END)
+        for p in self.extra_attachments:
+            try:
+                size_kb = os.path.getsize(p) / 1024
+                self.attachments_listbox.insert(
+                    tk.END,
+                    f"{Path(p).name}  ({size_kb:.1f} KB)  —  {p}"
+                )
+            except Exception:
+                self.attachments_listbox.insert(tk.END, Path(p).name)
+        self.att_count_label.config(text=f"{len(self.extra_attachments)} files")
+
     # ================= LINK HELPERS =================
     def is_link_column(self, name: str) -> bool:
         if not name:
@@ -418,12 +548,10 @@ class WordMailMergeEmailSender:
         k = (key or "").lower().strip()
         if "brochure" in k:
             return "Click here to view the brochure"
-        # 'document 2' (or 'document2') → brochure (per the template convention)
         if "document" in k and "2" in k:
             return "Click here to view the brochure"
         if "outline" in k:
             return "Click here to view the programme outline"
-        # Plain 'document' → programme outline (per the template convention)
         if k == "document":
             return "Click here to view the programme outline"
         if "document" in k:
@@ -752,26 +880,47 @@ class WordMailMergeEmailSender:
                 f"Failed to read data file:\n{str(e)}\n\n{traceback.format_exc()}",
             )
 
-    # ---------- Attach fallback PDF ----------
-    def attach_pdf(self):
-        path = filedialog.askopenfilename(
-            title="Select a PDF to attach as fallback",
-            filetypes=[("PDF files", "*.pdf"), ("All files", "*.*")],
-        )
-        if not path:
-            return
-        self.attached_pdf_path = path
-        size_kb = os.path.getsize(path) / 1024
-        self.pdf_label.config(text=f"{Path(path).name}  ({size_kb:.1f} KB)")
-        self.status.config(text=f"📎 Fallback PDF attached: {Path(path).name}")
+    # ================= PLACEHOLDER VALUE HELPERS =================
+    def _normalize_value(self, val):
+        """Convert any cell value to a clean string; blanks → ''."""
+        if val is None:
+            return ""
+        try:
+            if isinstance(val, float) and pd.isna(val):
+                return ""
+        except Exception:
+            pass
+        return str(val).strip()
 
-    def clear_pdf(self):
-        self.attached_pdf_path = ""
-        self.pdf_label.config(text="No PDF attached")
-        self.status.config(text="PDF attachment cleared.")
+    def paragraph_has_empty_placeholder(self, paragraph, mapping):
+        """
+        Return True if the paragraph contains at least one {{placeholder}}
+        whose value is empty or missing in the current row.
+        """
+        full_text = "".join(run.text for run in paragraph.runs)
+        if "{{" not in full_text:
+            return False
+        for match in re.finditer(r'\{\{\s*([^}]+?)\s*\}\}', full_text):
+            key = match.group(1).strip()
+            if self._normalize_value(mapping.get(key, "")) == "":
+                return True
+        return False
+
+    def delete_paragraph_element(self, paragraph):
+        """Remove a paragraph element entirely from the .docx."""
+        p = paragraph._element
+        parent = p.getparent()
+        if parent is not None:
+            parent.remove(p)
+
+    def clear_paragraph_text(self, paragraph):
+        """Clear all text in a paragraph without removing the paragraph itself."""
+        for run in paragraph.runs:
+            run.text = ""
 
     # ---------- Placeholder replacement (Word doc) ----------
     def replace_in_paragraph(self, paragraph, mapping):
+        """Standard replacement — only used when no empty placeholders exist."""
         full_text = "".join(run.text for run in paragraph.runs)
         if "{{" not in full_text:
             return
@@ -791,23 +940,59 @@ class WordMailMergeEmailSender:
                 run.text = ""
 
     def replace_in_table(self, table, mapping):
+        """
+        In tables, we don't delete paragraphs (would break table structure) —
+        we simply clear the text of any cell paragraph that has an empty placeholder.
+        """
         for row in table.rows:
             for cell in row.cells:
                 for p in cell.paragraphs:
-                    self.replace_in_paragraph(p, mapping)
+                    if self.paragraph_has_empty_placeholder(p, mapping):
+                        self.clear_paragraph_text(p)
+                    else:
+                        self.replace_in_paragraph(p, mapping)
                 for nested in cell.tables:
                     self.replace_in_table(nested, mapping)
 
     def replace_in_doc(self, doc, mapping):
+        """
+        Replace placeholders across the document. Body/header/footer paragraphs
+        that contain empty placeholders are removed entirely.
+        """
+        # Body paragraphs — collect first, then delete
+        to_delete = []
         for p in doc.paragraphs:
-            self.replace_in_paragraph(p, mapping)
+            if self.paragraph_has_empty_placeholder(p, mapping):
+                to_delete.append(p)
+            else:
+                self.replace_in_paragraph(p, mapping)
+        for p in to_delete:
+            self.delete_paragraph_element(p)
+
+        # Tables
         for table in doc.tables:
             self.replace_in_table(table, mapping)
+
+        # Headers and footers
         for section in doc.sections:
+            to_delete = []
             for p in section.header.paragraphs:
-                self.replace_in_paragraph(p, mapping)
+                if self.paragraph_has_empty_placeholder(p, mapping):
+                    to_delete.append(p)
+                else:
+                    self.replace_in_paragraph(p, mapping)
+            for p in to_delete:
+                self.delete_paragraph_element(p)
+
+            to_delete = []
             for p in section.footer.paragraphs:
-                self.replace_in_paragraph(p, mapping)
+                if self.paragraph_has_empty_placeholder(p, mapping):
+                    to_delete.append(p)
+                else:
+                    self.replace_in_paragraph(p, mapping)
+            for p in to_delete:
+                self.delete_paragraph_element(p)
+
             for t in section.header.tables:
                 self.replace_in_table(t, mapping)
             for t in section.footer.tables:
@@ -835,7 +1020,7 @@ class WordMailMergeEmailSender:
                     "No PDF Engine",
                     "No PDF conversion engine is available.\n\n"
                     "Install 'docx2pdf' (pip install docx2pdf) or LibreOffice.\n\n"
-                    "Continue anyway? (PDF conversion will fail; fallback PDF will be used if provided.)"
+                    "Continue anyway? (PDF conversion will fail; the merged DOCX will be attached instead.)"
                 ):
                     return
 
@@ -864,7 +1049,8 @@ class WordMailMergeEmailSender:
                     "Missing Columns",
                     "These placeholders have no matching column in your data:\n\n"
                     + "\n".join(f"• {m}" for m in missing)
-                    + "\n\nThey will be left as-is in the output.\n\nContinue?",
+                    + "\n\nAny line/paragraph in the Word document containing them will be "
+                      "DELETED from that recipient's PDF (empty value = line removed).\n\nContinue?",
                 )
                 if not proceed:
                     return
@@ -1006,6 +1192,8 @@ class WordMailMergeEmailSender:
                 status_text += f" Skipped {skipped} row(s) with missing/invalid email."
             if pdf_failures:
                 status_text += f" ⚠️ {pdf_failures} PDF conversion(s) failed."
+            if self.extra_attachments:
+                status_text += f" 📎 +{len(self.extra_attachments)} extra attachment(s) per email."
             self.status.config(text=status_text)
 
             self.canvas.configure(scrollregion=self.canvas.bbox("all"))
@@ -1118,12 +1306,17 @@ class WordMailMergeEmailSender:
             return
         r = self.recipients[0]
         cc_line = f"\nCC: {r['cc']}" if r.get("cc") else ""
-        attachment = r.get("pdf_filename") if r.get("pdf_bytes") else r.get("docx_filename")
+
+        primary_att = r.get("pdf_filename") if r.get("pdf_bytes") else r.get("docx_filename")
+        att_lines = f"Primary: {primary_att or 'none'}"
+        if self.extra_attachments:
+            extra_names = ", ".join(Path(p).name for p in self.extra_attachments)
+            att_lines += f"\nExtra:   {extra_names}"
 
         preview = (
             f"To: {r['email']}{cc_line}\n"
             f"Name: {r['name']}\n"
-            f"Attachment: {attachment}\n\n"
+            f"Attachments:\n  {att_lines}\n\n"
             f"Subject:\n{r['subject']}\n\n"
             f"{'-'*60}\n\n"
             f"{r['body']}\n\n"
@@ -1140,7 +1333,7 @@ class WordMailMergeEmailSender:
 
         win = tk.Toplevel(self.root)
         win.title("🚀 Send via SMTP")
-        win.geometry("560x640")
+        win.geometry("560x660")
         win.minsize(500, 500)
         win.configure(bg="#f0f4f8")
         win.transient(self.root)
@@ -1169,12 +1362,13 @@ class WordMailMergeEmailSender:
             fields[label] = entry
 
         pdf_count = sum(1 for r in self.recipients if r.get("pdf_bytes"))
+        extra_list = ", ".join(Path(p).name for p in self.extra_attachments) or "none"
         info_text = (
             f"📎 Each recipient gets their OWN merged PDF attached.\n"
             f"PDFs ready: {pdf_count}/{len(self.recipients)}\n"
+            f"➕ Extra attachments sent to ALL ({len(self.extra_attachments)}): {extra_list}\n"
             f"🔗 Link columns: "
-            f"{', '.join(sorted(self.link_columns)) if self.link_columns else 'none'}\n"
-            f"Fallback PDF: {Path(self.attached_pdf_path).name if self.attached_pdf_path else 'None'}"
+            f"{', '.join(sorted(self.link_columns)) if self.link_columns else 'none'}"
         )
         ttk.Label(
             form, text=info_text, foreground="#1a6e3c",
@@ -1214,6 +1408,22 @@ class WordMailMergeEmailSender:
                 "sender_name": sender_name,
             })
 
+            # Pre-load extra attachments once
+            extra_payloads = []
+            for att_path in self.extra_attachments:
+                try:
+                    if not os.path.exists(att_path):
+                        continue
+                    with open(att_path, "rb") as f:
+                        data = f.read()
+                    extra_payloads.append((
+                        os.path.basename(att_path),
+                        data,
+                        Path(att_path).suffix.lower(),
+                    ))
+                except Exception:
+                    pass
+
             try:
                 self.status.config(text="Connecting to SMTP server...")
                 win.update()
@@ -1230,13 +1440,6 @@ class WordMailMergeEmailSender:
                 smtp.login(sender_email, sender_password)
                 self.status.config(text="✅ Logged in. Sending...")
                 win.update()
-
-                fallback_pdf_bytes = None
-                fallback_pdf_name = None
-                if self.attached_pdf_path and os.path.exists(self.attached_pdf_path):
-                    with open(self.attached_pdf_path, "rb") as f:
-                        fallback_pdf_bytes = f.read()
-                    fallback_pdf_name = os.path.basename(self.attached_pdf_path)
 
                 total = len(self.recipients)
                 sent = 0
@@ -1264,6 +1467,7 @@ class WordMailMergeEmailSender:
                         alt.attach(MIMEText(html_body, "html", "utf-8"))
                         msg.attach(alt)
 
+                        # ---- Primary personalized attachment (merged PDF or DOCX) ----
                         if r.get("pdf_bytes"):
                             part = MIMEApplication(r["pdf_bytes"], _subtype="pdf")
                             part.add_header(
@@ -1283,12 +1487,39 @@ class WordMailMergeEmailSender:
                                 filename=r["docx_filename"],
                             )
                             msg.attach(part)
-                        elif fallback_pdf_bytes:
-                            part = MIMEApplication(fallback_pdf_bytes, _subtype="pdf")
+
+                        # ---- Extra attachments (sent with EVERY email) ----
+                        for fname, att_bytes, ext in extra_payloads:
+                            subtype = "octet-stream"
+                            if ext == ".pdf":
+                                subtype = "pdf"
+                            elif ext == ".docx":
+                                subtype = "vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            elif ext == ".doc":
+                                subtype = "msword"
+                            elif ext == ".xlsx":
+                                subtype = "vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            elif ext == ".xls":
+                                subtype = "vnd.ms-excel"
+                            elif ext == ".pptx":
+                                subtype = "vnd.openxmlformats-officedocument.presentationml.presentation"
+                            elif ext == ".ppt":
+                                subtype = "vnd.ms-powerpoint"
+                            elif ext == ".png":
+                                subtype = "png"
+                            elif ext in (".jpg", ".jpeg"):
+                                subtype = "jpeg"
+                            elif ext == ".gif":
+                                subtype = "gif"
+                            elif ext == ".zip":
+                                subtype = "zip"
+                            elif ext == ".txt":
+                                subtype = "plain"
+                            part = MIMEApplication(att_bytes, _subtype=subtype)
                             part.add_header(
                                 "Content-Disposition",
                                 "attachment",
-                                filename=fallback_pdf_name,
+                                filename=fname,
                             )
                             msg.attach(part)
 
@@ -1313,6 +1544,8 @@ class WordMailMergeEmailSender:
                 smtp.quit()
 
                 summary = f"✅ Sent {sent} of {total} email(s)."
+                if extra_payloads:
+                    summary += f"\n📎 Each email included {len(extra_payloads)} extra attachment(s) + the merged PDF."
                 if failed:
                     summary += f"\n\n❌ Failed: {len(failed)}"
                     for email, err in failed[:10]:
@@ -1362,6 +1595,10 @@ class WordMailMergeEmailSender:
         lines.append(f"CC column: {self.cc_combo.get() or 'not selected'}")
         lines.append(f"Merged docs: {len(self.merged_docs)}")
         lines.append(f"Recipients: {len(self.recipients)}")
+        lines.append(
+            f"Extra attachments ({len(self.extra_attachments)}): "
+            f"{[Path(p).name for p in self.extra_attachments] or 'none'}"
+        )
 
         if self.placeholders and self.headers:
             missing = [p for p in self.placeholders if p not in self.headers]
@@ -1380,8 +1617,13 @@ class WordMailMergeEmailSender:
             r = self.recipients[0]
             lines.append(f"  To: {r['email']}")
             lines.append(f"  CC: {r.get('cc', 'none')}")
-            attachment = r.get("pdf_filename") if r.get("pdf_bytes") else r.get("docx_filename")
-            lines.append(f"  Attachment: {attachment}")
+            primary = r.get("pdf_filename") if r.get("pdf_bytes") else r.get("docx_filename")
+            lines.append(f"  Primary attachment: {primary}")
+            if self.extra_attachments:
+                lines.append(
+                    f"  Extra attachments: "
+                    f"{[Path(p).name for p in self.extra_attachments]}"
+                )
             lines.append("  Body preview (first 300 chars):")
             lines.append("  " + r["body"][:300].replace("\n", "\n  "))
 
@@ -1392,6 +1634,3 @@ if __name__ == "__main__":
     root = tk.Tk()
     app = WordMailMergeEmailSender(root)
     root.mainloop()
-
-
-# rcip vwzx kxxh ybdx
